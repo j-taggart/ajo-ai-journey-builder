@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AJO Journey Builder — POC</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #4B286D 0%, #2E0F47 100%);
+      min-height: 100vh;
+      padding: 32px 16px;
+      color: #333;
+    }
+
+    .container { max-width: 860px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 32px; }
+    header h1 { color: #fff; font-size: 28px; font-weight: 700; }
+    header h1 span { color: #66CC00; }
+    header p { color: rgba(255,255,255,0.7); margin-top: 8px; font-size: 15px; }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    label { font-weight: 600; font-size: 14px; color: #4B286D; display: block; margin-bottom: 8px; }
+
+    textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 12px;
+      border: 2px solid #e0d6eb;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { outline: none; border-color: #4B286D; }
+
+    .examples {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .example-chip {
+      background: #f3eef8;
+      color: #4B286D;
+      border: 1px solid #d4c4e8;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .example-chip:hover { background: #e0d0f0; }
+
+    button {
+      background: #4B286D;
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: background 0.2s;
+    }
+    button:hover:not(:disabled) { background: #3a1d56; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .loading { display: none; text-align: center; padding: 32px; color: #4B286D; }
+    .loading .dots span {
+      display: inline-block;
+      width: 10px; height: 10px;
+      background: #4B286D;
+      border-radius: 50%;
+      margin: 0 3px;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .loading .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading .dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,80%,100%{transform:scale(0)} 40%{transform:scale(1)} }
+
+    .result { display: none; }
+
+    .journey-header {
+      border-bottom: 2px solid #f0e8f8;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    .journey-name { font-size: 22px; font-weight: 700; color: #4B286D; }
+    .journey-desc { color: #666; margin-top: 4px; font-size: 14px; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .meta-item { background: #f8f4fc; border-radius: 8px; padding: 12px; }
+    .meta-item .label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4B286D; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .meta-item .value { font-size: 14px; color: #333; }
+
+    .steps-title { font-weight: 700; color: #4B286D; margin-bottom: 16px; font-size: 15px; }
+
+    .step {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+    .step-icon {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-icon.email    { background: #e8f4fd; }
+    .step-icon.push     { background: #e8fdf0; }
+    .step-icon.sms      { background: #fdf8e8; }
+    .step-icon.wait     { background: #f0f0f0; }
+    .step-icon.condition{ background: #fff3e0; }
+    .step-icon.end      { background: #fde8e8; }
+
+    .step-content { flex: 1; background: #fafafa; border-radius: 8px; padding: 12px; border-left: 3px solid #e0d0f0; }
+    .step-name { font-weight: 600; font-size: 14px; color: #4B286D; }
+    .step-detail { font-size: 13px; color: #555; margin-top: 4px; }
+    .step-detail strong { color: #333; }
+
+    .connector { text-align: left; padding-left: 18px; color: #ccc; font-size: 18px; margin: -4px 0; }
+
+    .notes { background: #fffbea; border: 1px solid #ffe066; border-radius: 8px; padding: 14px; margin-top: 20px; }
+    .notes .label { font-size: 12px; font-weight: 700; color: #856404; margin-bottom: 8px; }
+    .notes ul { padding-left: 16px; }
+    .notes li { font-size: 13px; color: #666; margin-bottom: 4px; }
+
+    .error { background: #fde8e8; border: 1px solid #f5c2c2; border-radius: 8px; padding: 14px; color: #c0392b; font-size: 14px; }
+
+    .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .btn-secondary {
+      background: #f3eef8; color: #4B286D; border: 2px solid #d4c4e8;
+      padding: 10px 20px; border-radius: 8px; font-size: 14px;
+      font-weight: 600; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-secondary:hover { background: #e0d0f0; }
+
+    .next-steps {
+      background: #f0f7ff; border: 1px solid #b3d4f5; border-radius: 8px;
+      padding: 16px; margin-top: 20px;
+    }
+    .next-steps .label { font-size: 12px; font-weight: 700; color: #1a5fa8; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .next-steps ol { padding-left: 18px; }
+    .next-steps li { font-size: 13px; color: #444; margin-bottom: 6px; line-height: 1.5; }
+    .next-steps li strong { color: #1a5fa8; }
+
+    .copy-success { color: #66CC00; font-size: 13px; align-self: center; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AJO Journey Builder <span>POC</span></h1>
+      <p>Describe a journey in plain English — AI generates the AJO spec</p>
+    </header>
+
+    <div id="aepStatus" style="display:none;background:rgba(255,255,255,0.12);border-radius:8px;padding:10px 16px;margin-bottom:16px;font-size:12px;color:rgba(255,255,255,0.85);display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+      <span style="font-weight:700;color:#66CC00;">● Live AEP data</span>
+      <span id="aepSegCount"></span>
+      <span id="aepJrnCount"></span>
+      <span id="aepFetchedAt" style="color:rgba(255,255,255,0.5);"></span>
+    </div>
+
+    <div class="card">
+      <label for="prompt">Describe your journey</label>
+      <textarea id="prompt" placeholder="e.g. Send a welcome push to new app users. If they don't open the app within 3 days, send a follow-up email with a 10% discount."></textarea>
+
+      <div class="examples">
+        <span class="label" style="align-self:center; margin-bottom:0;">Try:</span>
+        <span class="example-chip" onclick="setExample(this)">Re-engage inactive users with push + email discount</span>
+        <span class="example-chip" onclick="setExample(this)">Welcome new subscribers with a 3-step email series</span>
+        <span class="example-chip" onclick="setExample(this)">Remind customers of abandoned cart after 1 hour via SMS</span>
+      </div>
+
+      <button id="generateBtn" onclick="generate()">Generate Journey</button>
+    </div>
+
+    <div class="card loading" id="loading">
+      <p style="color:#4B286D; font-weight:600; margin-bottom:16px;">Claude is building your journey...</p>
+      <div class="dots"><span></span><span></span><span></span></div>
+    </div>
+
+    <div class="card result" id="result"></div>
+  </div>
+
+  <script>
+    // Load AEP live data status on page load
+    (async function loadAEPStatus() {
+      try {
+        const res = await fetch('/api/aep-status');
+        const d = await res.json();
+        const bar = document.getElementById('aepStatus');
+        if (d.segments?.source === 'live' || d.journeys?.count > 0) {
+          document.getElementById('aepSegCount').textContent = `${d.segments.count} segments from AEP`;
+          document.getElementById('aepJrnCount').textContent = `${d.journeys.count} existing journeys loaded`;
+          const ago = d.fetchedAt ? new Date(d.fetchedAt).toLocaleTimeString() : '';
+          document.getElementById('aepFetchedAt').textContent = ago ? `refreshed ${ago}` : '';
+          bar.style.display = 'flex';
+        }
+      } catch(e) { /* silent — status bar stays hidden */ }
+    })();
+
+    function setExample(el) {
+      document.getElementById('prompt').value = el.textContent;
+    }
+
+    async function generate() {
+      const description = document.getElementById('prompt').value.trim();
+      if (!description) return;
+
+      const btn = document.getElementById('generateBtn');
+      const loading = document.getElementById('loading');
+      const result = document.getElementById('result');
+
+      btn.disabled = true;
+      loading.style.display = 'block';
+      result.style.display = 'none';
+      result.innerHTML = '';
+
+      try {
+        const res = await fetch('/api/generate-journey', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ description })
+        });
+
+        const data = await res.json();
+
+        if (data.error) {
+          result.innerHTML = `<div class="error">⚠ ${data.error}</div>`;
+        } else {
+          currentJourney = data.journey;
+          const mockBanner = data.mock
+            ? `<div style="background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:10px 14px;margin-bottom:20px;font-size:13px;color:#856404;">
+                <strong>Demo mode</strong> — showing a sample AI response. Real Claude API will be wired in once API access is confirmed.
+               </div>`
+            : '';
+          result.innerHTML = mockBanner + renderJourney(data.journey);
+        }
+
+        result.style.display = 'block';
+      } catch (err) {
+        result.innerHTML = `<div class="error">⚠ Could not connect to server. Is it running?</div>`;
+        result.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        loading.style.display = 'none';
+      }
+    }
+
+    let currentJourney = null;
+
+    const ICONS = { email: '📧', push: '🔔', sms: '💬', wait: '⏱', condition: '🔀', end: '🏁' };
+
+    function renderJourney(j) {
+      const steps = (j.steps || []).map((step, i) => {
+        const icon = ICONS[step.type] || '▶';
+        const d = step.details || {};
+
+        let detailHtml = '';
+        if (d.subject)        detailHtml += `<div class="step-detail"><strong>Subject:</strong> ${d.subject}</div>`;
+        if (d.body_summary)   detailHtml += `<div class="step-detail"><strong>Content:</strong> ${d.body_summary}</div>`;
+        if (d.duration)       detailHtml += `<div class="step-detail"><strong>Wait:</strong> ${d.duration}</div>`;
+        if (d.condition)      detailHtml += `<div class="step-detail"><strong>Condition:</strong> ${d.condition}</div>`;
+        if (d.yes_path)       detailHtml += `<div class="step-detail"><strong>Yes →</strong> ${d.yes_path}</div>`;
+        if (d.no_path)        detailHtml += `<div class="step-detail"><strong>No →</strong> ${d.no_path}</div>`;
+
+        const connector = i < j.steps.length - 1 ? `<div class="connector">↓</div>` : '';
+
+        return `
+          <div class="step">
+            <div class="step-icon ${step.type}">${icon}</div>
+            <div class="step-content">
+              <div class="step-name">${step.order}. ${step.name}</div>
+              ${detailHtml}
+            </div>
+          </div>
+          ${connector}`;
+      }).join('');
+
+      const notes = (j.ajo_notes || []).map(n => `<li>${n}</li>`).join('');
+      const settings = j.settings || {};
+
+      return `
+        <div class="journey-header">
+          <div class="journey-name">${j.name || 'Journey'}</div>
+          <div class="journey-desc">${j.description || ''}</div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="label">Trigger</div>
+            <div class="value">${j.trigger?.name || '—'} <span style="color:#888">(${j.trigger?.type || ''})</span></div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Audience</div>
+            <div class="value">${j.audience || '—'}</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Re-entry</div>
+            <div class="value">${settings.re_entry ? `Yes, after ${settings.re_entry_wait || 'N/A'}` : 'No'}</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Timezone</div>
+            <div class="value">${settings.timezone || 'Not set'}</div>
+          </div>
+        </div>
+
+        <div class="steps-title">Journey Steps</div>
+        ${steps}
+
+        ${notes ? `<div class="notes">
+          <div class="label">⚠ AJO Setup Notes</div>
+          <ul>${notes}</ul>
+        </div>` : ''}
+
+        <div class="actions">
+          <button onclick="createInAJO()" id="createBtn" style="background:#66CC00;color:#fff;border:none;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;">
+            ▶ Create in AJO
+          </button>
+          <button class="btn-secondary" onclick="copyJSON()">Copy JSON</button>
+          <button class="btn-secondary" onclick="copySummary()">Copy as Text</button>
+          <button class="btn-secondary" onclick="window.print()">Print / Save PDF</button>
+          <span class="copy-success" id="copyMsg">✓ Copied!</span>
+        </div>
+        <div id="createResult" style="display:none;margin-top:16px;"></div>
+
+        <div class="next-steps">
+          <div class="label">📋 What to do with this in AJO</div>
+          <ol>
+            <li><strong>Open Adobe Journey Optimizer</strong> → Journeys → Create Journey</li>
+            <li><strong>Set the trigger:</strong> Go to Administration → Events, create an event matching the trigger above, then drag it onto the canvas as your entry point</li>
+            <li><strong>Build each step</strong> using the spec above — drag actions (Email, Push, SMS), Wait, and Condition nodes onto the canvas in order</li>
+            <li><strong>Configure messages:</strong> For each message step, select or create a template in Content Library matching the subject and body summary above</li>
+            <li><strong>Set conditions:</strong> For branch nodes, use Profile attributes or Event data matching the condition described</li>
+            <li><strong>Apply journey settings</strong> (re-entry, timezone, capping) from the Settings panel before publishing</li>
+            <li><strong>Test in dry-run mode</strong> before activating — use the Test toggle in the journey canvas</li>
+          </ol>
+          <p style="font-size:12px;color:#888;margin-top:10px;">💡 Future: once AJO API permissions are confirmed, this spec will be sent directly to the AJO authoring API to create the journey automatically.</p>
+        </div>`;
+    }
+
+    function showCopySuccess() {
+      const msg = document.getElementById('copyMsg');
+      msg.style.display = 'inline';
+      setTimeout(() => msg.style.display = 'none', 2000);
+    }
+
+    function copyJSON() {
+      if (!currentJourney) return;
+      navigator.clipboard.writeText(JSON.stringify(currentJourney, null, 2))
+        .then(showCopySuccess);
+    }
+
+    function copySummary() {
+      if (!currentJourney) return;
+      const j = currentJourney;
+      const steps = (j.steps || []).map(s => {
+        const d = s.details || {};
+        let detail = '';
+        if (d.subject)    detail += ` — Subject: "${d.subject}"`;
+        if (d.duration)   detail += ` — Wait: ${d.duration}`;
+        if (d.condition)  detail += ` — If: ${d.condition}`;
+        if (d.yes_path)   detail += ` | Yes: ${d.yes_path}`;
+        if (d.no_path)    detail += ` | No: ${d.no_path}`;
+        return `  ${s.order}. [${s.type.toUpperCase()}] ${s.name}${detail}`;
+      }).join('\n');
+
+      const notes = (j.ajo_notes || []).map(n => `  • ${n}`).join('\n');
+
+      const text = `JOURNEY: ${j.name}
+${j.description}
+
+TRIGGER: ${j.trigger?.name} (${j.trigger?.type})
+AUDIENCE: ${j.audience}
+
+STEPS:
+${steps}
+
+SETTINGS:
+  Re-entry: ${j.settings?.re_entry ? `Yes, after ${j.settings?.re_entry_wait}` : 'No'}
+  Timezone: ${j.settings?.timezone}
+  Capping: ${j.settings?.capping}
+
+AJO SETUP NOTES:
+${notes}`;
+
+      navigator.clipboard.writeText(text).then(showCopySuccess);
+    }
+
+    async function createInAJO() {
+      if (!currentJourney) return;
+      const btn = document.getElementById('createBtn');
+      const resultDiv = document.getElementById('createResult');
+      btn.disabled = true;
+      btn.textContent = 'Creating in AJO...';
+      resultDiv.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/create-ajo-journey', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ journey: currentJourney })
+        });
+        const data = await res.json();
+
+        if (data.error) {
+          resultDiv.innerHTML = `<div class="error">⚠ ${data.error}</div>`;
+        } else {
+          const warnings = data.warnings?.length
+            ? `<ul style="margin-top:8px;padding-left:18px;">${data.warnings.map(w => `<li style="font-size:12px;color:#856404;">${w}</li>`).join('')}</ul>`
+            : '';
+          const noteHtml = data.note
+            ? `<div style="margin-top:12px;background:#e8f0fd;border:1px solid #93b8f5;border-radius:6px;padding:10px;font-size:12px;color:#1a5fa8;">ℹ ${data.note}</div>`
+            : '';
+          resultDiv.innerHTML = `
+            <div style="background:#e8f8e8;border:1px solid #66CC00;border-radius:8px;padding:16px;">
+              <div style="font-weight:700;color:#2d6a2d;font-size:15px;">✓ Journey created in AJO!</div>
+              <div style="margin-top:6px;font-size:13px;color:#444;">
+                <strong>Journey ID:</strong> ${data.journeyId}<br>
+                <strong>Name:</strong> ${data.journeyName}<br>
+                <strong>Sandbox:</strong> ${data.sandbox}
+              </div>
+              <a href="${data.ajoUrl}" target="_blank"
+                style="display:inline-block;margin-top:12px;background:#4B286D;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;">
+                Open AJO Journeys →
+              </a>
+              ${noteHtml}
+              ${warnings ? `<div style="margin-top:12px;background:#fff3cd;border-radius:6px;padding:10px;"><strong style="font-size:12px;color:#856404;">⚠ Still needed before publishing:</strong>${warnings}</div>` : ''}
+            </div>`;
+        }
+        resultDiv.style.display = 'block';
+      } catch (err) {
+        resultDiv.innerHTML = `<div class="error">⚠ Could not reach server.</div>`;
+        resultDiv.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '▶ Create in AJO';
+      }
+    }
+
+    document.getElementById('prompt').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.metaKey) generate();
+    });
+  </script>
+</body>
+</html>
